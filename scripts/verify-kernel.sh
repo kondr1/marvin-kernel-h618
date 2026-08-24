@@ -57,9 +57,16 @@ CONFIG_LEDS_GPIO
 CONFIG_LEDS_TRIGGER_HEARTBEAT
 "
 
-# Options the kernel loads on demand through request_module. There is no
-# /sbin/modprobe on gokrazy, so these have to be built in: as modules they are
-# present in the image and still unreachable at the moment they are needed.
+# Options nothing can load at runtime. There is no /sbin/modprobe on gokrazy,
+# so the kernel's own request_module goes nowhere, and our loader resolves
+# modules from devices that have no driver — a subsystem with no device behind
+# it is never asked for. Either way the module sits in the image, unreachable
+# at the moment it is needed, and the failure surfaces far from its cause.
+#
+# IPV6 and VETH are both =m in the arm64 defconfig and were both shipped that
+# way once: the board came up with no /proc/sys/net/ipv6 and AF_INET6 sockets
+# rejected outright. dae needs IPv6 to create a control plane at all and veth
+# for its own dataplane pair, so as modules they take dae with them.
 builtin="
 CONFIG_CRYPTO_CCM
 CONFIG_CRYPTO_CMAC
@@ -67,6 +74,8 @@ CONFIG_CRYPTO_SHA256
 CONFIG_NFT_NAT
 CONFIG_NFT_MASQ
 CONFIG_NF_NAT
+CONFIG_IPV6
+CONFIG_VETH
 "
 
 # Options needed before userspace can load anything. gokrazy's init opens
