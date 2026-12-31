@@ -26,6 +26,7 @@ on:
       - .github/workflows/kernelpackage.yml
   pull_request:
     paths:
+      - .github/workflows/kernelpackage.yml
       - config/**
       - dts/**
       - uboot/**
@@ -50,7 +51,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # Keys are computed over everything that affects the given artifact. A
       # forgotten directory means a stale artifact gets served from the cache.
@@ -65,31 +66,31 @@ jobs:
           echo "uboot=$boot" >> "$GITHUB_OUTPUT"
 
       - id: kernel-cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: out/kernel
           key: kernel-artifact-${{ steps.keys.outputs.kernel }}
 
       - id: uboot-cache
-        uses: actions/cache@v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: out/uboot
           key: uboot-artifact-${{ steps.keys.outputs.uboot }}
 
-      - uses: actions/cache@v4
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: downloads
           key: sources-${{ hashFiles('kernel/*.sha256', 'uboot/*.sha256') }}
           restore-keys: sources-
 
       - if: steps.kernel-cache.outputs.cache-hit != 'true'
-        uses: actions/cache@v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.ccache
           key: ccache-${{ steps.keys.outputs.kernel }}
           restore-keys: ccache-
 
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -113,7 +114,7 @@ jobs:
             -e BUILD_CONTAINER_DIGEST="$image" \
             "$image" bash scripts/build-kernel.sh
 
-      - uses: actions/cache/save@v4
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: steps.kernel-cache.outputs.cache-hit != 'true'
         with:
           path: out/kernel
@@ -141,7 +142,7 @@ jobs:
           scripts/verify-package.sh dist/kernelpackage
           (cd dist && sha256sum -c ./*.sha256)
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: kernelpackage-${{ steps.keys.outputs.kernel }}-${{ steps.keys.outputs.uboot }}
           path: |
