@@ -31,7 +31,16 @@ step() { printf '\n== %s\n' "$1"; }
 # committed to the repository as a separate change.
 fetch_pinned() {
 	local url=$1 dest=$2 name=$3
-	[ -f "$dest" ] || curl -fsSL -o "$dest" "$url"
+	if [ ! -f "$dest" ]; then
+		local source
+		for source in "$url" "${@:4}"; do
+			if curl -fsSL --connect-timeout 15 --max-time 180 -o "$dest.part" "$source"; then
+				mv "$dest.part" "$dest"
+				break
+			fi
+		done
+		[ -f "$dest" ] || return 1
+	fi
 	local actual expected_file expected
 	actual=$(sha256sum "$dest" | cut -d' ' -f1)
 	expected_file="$root/uboot/$name.sha256"
@@ -73,7 +82,8 @@ step "U-Boot $UBOOT_VERSION"
 uboot_tar="$downloads/u-boot-$UBOOT_VERSION.tar.bz2"
 fetch_pinned \
 	"https://ftp.denx.de/pub/u-boot/u-boot-$UBOOT_VERSION.tar.bz2" \
-	"$uboot_tar" "u-boot-$UBOOT_VERSION"
+	"$uboot_tar" "u-boot-$UBOOT_VERSION" \
+	"https://sources.buildroot.net/uboot/u-boot-$UBOOT_VERSION.tar.bz2"
 
 [ -d "$uboot_src" ] || tar -xf "$uboot_tar" -C "$srcdir"
 

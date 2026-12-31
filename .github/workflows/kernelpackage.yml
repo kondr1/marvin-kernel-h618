@@ -65,7 +65,7 @@ jobs:
           echo "uboot=$boot" >> "$GITHUB_OUTPUT"
 
       - id: kernel-cache
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: out/kernel
           key: kernel-artifact-${{ steps.keys.outputs.kernel }}
@@ -95,6 +95,14 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Build bootloader
+        if: steps.uboot-cache.outputs.cache-hit != 'true'
+        run: |
+          image=$(cat container.digest)
+          docker run --rm -v "$PWD:/work" -w /work \
+            -e BUILD_CONTAINER_DIGEST="$image" \
+            "$image" bash scripts/build-uboot.sh
+
       - name: Build kernel
         if: steps.kernel-cache.outputs.cache-hit != 'true'
         run: |
@@ -105,6 +113,12 @@ jobs:
             -e BUILD_CONTAINER_DIGEST="$image" \
             "$image" bash scripts/build-kernel.sh
 
+      - uses: actions/cache/save@v4
+        if: steps.kernel-cache.outputs.cache-hit != 'true'
+        with:
+          path: out/kernel
+          key: kernel-artifact-${{ steps.keys.outputs.kernel }}
+
       # Always downloaded: the files are small, and missing firmware would only
       # surface on the board as a silent radio.
       - name: Firmware
@@ -112,14 +126,6 @@ jobs:
           image=$(cat container.digest)
           docker run --rm -v "$PWD:/work" -w /work \
             "$image" bash scripts/fetch-firmware.sh
-
-      - name: Build bootloader
-        if: steps.uboot-cache.outputs.cache-hit != 'true'
-        run: |
-          image=$(cat container.digest)
-          docker run --rm -v "$PWD:/work" -w /work \
-            -e BUILD_CONTAINER_DIGEST="$image" \
-            "$image" bash scripts/build-uboot.sh
 
       - name: Package
         run: |
