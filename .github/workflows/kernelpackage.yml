@@ -104,6 +104,15 @@ jobs:
             -e BUILD_CONTAINER_DIGEST="$image" \
             "$image" bash scripts/build-uboot.sh
 
+      - name: Check A/B boot paths
+        run: bash scripts/test-boot.sh
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: marvin-boot-script
+          path: out/uboot/boot.scr
+          if-no-files-found: error
+
       - name: Build kernel
         if: steps.kernel-cache.outputs.cache-hit != 'true'
         run: |

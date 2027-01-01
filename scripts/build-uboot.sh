@@ -107,6 +107,9 @@ image="$uboot_src/u-boot-sunxi-with-spl.bin"
 # --- 3. boot.scr -------------------------------------------------------------
 # mkimage is taken from the U-Boot that was just built, so the tool version and
 # the bootloader version are guaranteed to match.
+for opt in CMD_ITEST CMD_SETEXPR CMD_MEMORY CMD_PART CMD_MMC CMD_WDT WDT_SUNXI PARTITION_UUIDS; do
+	grep -qx "CONFIG_${opt}=y" "$uboot_src/.config" || { echo "Missing $opt"; exit 1; }
+done
 step "boot.scr"
 "$uboot_src/tools/mkimage" -C none -A arm64 -T script \
 	-d "$root/uboot/boot.cmd" "$out/boot.scr"
