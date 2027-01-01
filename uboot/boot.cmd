@@ -26,7 +26,7 @@ if test -e mmc 0:1 marvin.ab; then
                     setenv slot ${good}
                 fi
             fi
-            if part start mmc 0:${slot} base && part size mmc 0:${slot} length && part uuid mmc 0:${slot} uuid; then
+            if part start mmc 0 ${slot} base && part size mmc 0 ${slot} length && part uuid mmc 0:${slot} uuid; then
                 setexpr end ${base} + ${length}
                 setexpr kernel ${end} - 20000
                 setexpr dtb ${end} - 800
